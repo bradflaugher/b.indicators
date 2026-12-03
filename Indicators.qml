@@ -8,8 +8,8 @@ BarWidget {
   id: root
   moduleName: "omarchy.indicators"
 
-  readonly property var defaultIndicatorEntries: [ "PasswordlessSudo", "Screenshot", "ScreenRecording", "NightLight", "Dnd", "StayAwake" ]
-  // Bump 10 so indicator child QML is not reused from a stale Loader cache.
+  readonly property var defaultIndicatorEntries: [ "PasswordlessSudo", "ChromiumCdp", "Screenshot", "ScreenRecording", "NightLight", "Dnd", "StayAwake" ]
+  // Bump 11 so indicator child QML is not reused from a stale Loader cache.
   readonly property var indicatorEntries: indicatorEntriesFromSettings(settings)
   property var activeIndicatorIds: []
   property var indicatorActiveStates: ({})
