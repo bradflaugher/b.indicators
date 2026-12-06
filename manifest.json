@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "b.indicators",
   "name": "b.indicators",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": "Brad Flaugher",
   "description": "Hover indicators with a screenshot button",
   "kinds": [
@@ -35,6 +35,11 @@
             "value": "ChromiumCdp",
             "label": "Chromium CDP",
             "description": "Indicator while an agent is attached to Chromium over CDP"
+          },
+          {
+            "value": "GpuQuiet",
+            "label": "GPU quiet mode (N1X)",
+            "description": "Cap RTX Spark N1X GPU clocks to 1650 MHz (P8) to eliminate VRM coil whine"
           },
           {
             "value": "Screenshot",
