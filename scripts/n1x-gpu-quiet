@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # GPU quiet mode toggle for NVIDIA RTX Spark N1X (GB20B).
-# Keeps the GPU in P8 (300-1650 MHz) to prevent P4/P0 VRM coil whine under light loads.
+# Caps GPU clocks to 300-1650 MHz to prevent high-clock VRM coil whine under light loads.
 
 MIN_CLOCK=300
 MAX_CLOCK=1650
