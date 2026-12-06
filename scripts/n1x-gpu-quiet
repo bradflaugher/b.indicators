@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Stateless-across-reboots GPU quiet mode toggle for NVIDIA RTX Spark N1X (GB20B).
+# Keeps the GPU in P8 (300-1650 MHz) to prevent P4/P0 VRM coil whine under light loads.
+
+MIN_CLOCK=300
+MAX_CLOCK=1650
+STATE_FILE="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/n1x-gpu-quiet"
+
+is_n1x() {
+  local d vendor device
+  for d in /sys/bus/pci/devices/*; do
+    [[ -r "$d/vendor" && -r "$d/device" ]] || continue
+    read -r vendor <"$d/vendor" 2>/dev/null || continue
+    read -r device <"$d/device" 2>/dev/null || continue
+    if [[ "$vendor" == "0x10de" && "$device" == "0x2e03" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+notify_bar() {
+  omarchy-shell -q omarchy.indicators refresh >/dev/null 2>&1 || true
+}
+
+usage() {
+  echo "Usage: n1x-gpu-quiet [on|off|toggle|status|supported]" >&2
+  exit 2
+}
+
+cmd="${1:-status}"
+
+case "$cmd" in
+  supported)
+    [[ -x /usr/bin/nvidia-smi ]] && is_n1x
+    ;;
+  status)
+    [[ -f "$STATE_FILE" ]]
+    ;;
+  on)
+    sudo -n /usr/bin/nvidia-smi -lgc "${MIN_CLOCK},${MAX_CLOCK}" >/dev/null
+    : >"$STATE_FILE"
+    notify_bar
+    ;;
+  off)
+    sudo -n /usr/bin/nvidia-smi -rgc >/dev/null
+    rm -f "$STATE_FILE"
+    notify_bar
+    ;;
+  toggle)
+    if [[ -f "$STATE_FILE" ]]; then
+      exec "$0" off
+    else
+      exec "$0" on
+    fi
+    ;;
+  *)
+    usage
+    ;;
+esac
