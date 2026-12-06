@@ -5,7 +5,7 @@ Personal Omarchy hover indicators. This is a clone of `omarchy.indicators` with 
 - **Screenshot** — left-click takes a screenshot, right-click opens the capture menu
 - **Passwordless sudo** — opens the `omarchy-sudo-passwordless` prompt when inactive; shows an urgent warning icon and disables on click while active
 - **Chromium CDP** — shows an urgent warning icon while `chromium-cdp` is connected to Chromium; click to disconnect (`chromium-cdp stop`) when active or connect (`chromium-cdp connect`) when inactive
-- **GPU quiet mode (N1X only)** — caps NVIDIA RTX Spark N1X GPU clocks to 1650 MHz (P8) to stop VRM coil whine under light GPU loads; completely hidden on non-N1X machines unless `scripts/install-n1x-gpu-quiet.sh` is installed on an N1X host
+- **GPU quiet mode (N1X only)** — caps NVIDIA RTX Spark N1X GPU clocks to 300-1650 MHz to stop VRM coil whine under light GPU loads; completely hidden on non-N1X machines unless `scripts/install-n1x-gpu-quiet.sh` is installed on an N1X host
 
 Screen recording, night light, do-not-disturb, and stay-awake sit in the same hover row.
 

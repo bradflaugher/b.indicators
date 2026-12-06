@@ -39,7 +39,7 @@
           {
             "value": "GpuQuiet",
             "label": "GPU quiet mode (N1X)",
-            "description": "Cap RTX Spark N1X GPU clocks to 1650 MHz (P8) to eliminate VRM coil whine"
+            "description": "Cap RTX Spark N1X GPU clocks to 300-1650 MHz to eliminate VRM coil whine"
           },
           {
             "value": "Screenshot",
