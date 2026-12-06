@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Stateless-across-reboots GPU quiet mode toggle for NVIDIA RTX Spark N1X (GB20B).
+# GPU quiet mode toggle for NVIDIA RTX Spark N1X (GB20B).
 # Keeps the GPU in P8 (300-1650 MHz) to prevent P4/P0 VRM coil whine under light loads.
 
 MIN_CLOCK=300
 MAX_CLOCK=1650
-STATE_FILE="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/n1x-gpu-quiet"
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}"
+SESSION_FILE="${RUNTIME_DIR}/n1x-gpu-quiet"
+BOOT_FILE="${STATE_DIR}/n1x-gpu-quiet-boot"
 
 is_n1x() {
   local d vendor device
@@ -21,8 +24,64 @@ is_n1x() {
   return 1
 }
 
+current_boot_id() {
+  cat /proc/sys/kernel/random/boot_id 2>/dev/null || true
+}
+
 notify_bar() {
   omarchy-shell -q omarchy.indicators refresh >/dev/null 2>&1 || true
+}
+
+# Reconcile session/boot markers against reboot, logout-while-GPU-alive, and
+# external clock resets without any background daemon or systemd unit.
+reconcile() {
+  local boot_id saved_boot="" cur_clk=""
+  boot_id=$(current_boot_id)
+
+  if [[ -r "$BOOT_FILE" ]]; then
+    read -r saved_boot <"$BOOT_FILE" 2>/dev/null || true
+    if [[ -z "$boot_id" || "$saved_boot" != "$boot_id" ]]; then
+      # Rebooted since the marker was written; GPU clocks already reset.
+      rm -f "$BOOT_FILE" "$SESSION_FILE"
+      return 0
+    fi
+
+    if [[ ! -f "$SESSION_FILE" ]]; then
+      # Same boot, but the session runtime dir was cleared (e.g. logout while a
+      # background GPU job kept the driver initialized). Reset clocks so the
+      # hardware matches the fresh session state.
+      if sudo -n /usr/bin/nvidia-smi -rgc >/dev/null 2>&1; then
+        rm -f "$BOOT_FILE"
+      fi
+      return 0
+    fi
+  fi
+
+  if [[ -f "$SESSION_FILE" ]]; then
+    # If the GPU is currently clocking well above MAX_CLOCK, the cap was reset
+    # externally (e.g. manual nvidia-smi -rgc or suspend/resume).
+    cur_clk=$(/usr/bin/nvidia-smi --query-gpu=clocks.current.graphics --format=csv,noheader,nounits 2>/dev/null | head -n 1 | tr -d '[:space:]' || true)
+    if [[ "$cur_clk" =~ ^[0-9]+$ ]] && (( cur_clk > MAX_CLOCK + 100 )); then
+      rm -f "$SESSION_FILE" "$BOOT_FILE"
+    fi
+  fi
+}
+
+is_active() {
+  reconcile
+  if [[ -f "$SESSION_FILE" ]]; then
+    return 0
+  fi
+  # If reconcile could not reset a same-boot cap (e.g. sudoers missing), keep
+  # reporting active rather than hiding an active clock cap.
+  if [[ -r "$BOOT_FILE" ]]; then
+    local boot_id saved_boot=""
+    boot_id=$(current_boot_id)
+    read -r saved_boot <"$BOOT_FILE" 2>/dev/null || true
+    [[ -n "$boot_id" && "$saved_boot" == "$boot_id" ]]
+    return
+  fi
+  return 1
 }
 
 usage() {
@@ -37,20 +96,22 @@ case "$cmd" in
     [[ -x /usr/bin/nvidia-smi ]] && is_n1x
     ;;
   status)
-    [[ -f "$STATE_FILE" ]]
+    is_active
     ;;
   on)
     sudo -n /usr/bin/nvidia-smi -lgc "${MIN_CLOCK},${MAX_CLOCK}" >/dev/null
-    : >"$STATE_FILE"
+    mkdir -p "$STATE_DIR"
+    current_boot_id >"$BOOT_FILE"
+    : >"$SESSION_FILE"
     notify_bar
     ;;
   off)
     sudo -n /usr/bin/nvidia-smi -rgc >/dev/null
-    rm -f "$STATE_FILE"
+    rm -f "$SESSION_FILE" "$BOOT_FILE"
     notify_bar
     ;;
   toggle)
-    if [[ -f "$STATE_FILE" ]]; then
+    if is_active; then
       exec "$0" off
     else
       exec "$0" on
